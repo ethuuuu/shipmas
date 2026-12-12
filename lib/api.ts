@@ -1,5 +1,5 @@
 // The only way the frontend talks to the backend. See docs/PLAN.md section 4.
-import type { Account, ActiveParking, FreeSpot, Guidance, LatLng, MustConfirm, WalkRoute, Zone } from './types';
+import type { ActiveParking, FreeSpot, Guidance, LatLng, MustConfirm, WalkRoute, Zone } from './types';
 import { getSupabase } from './supabase/client';
 import { mockFreeSpots, mockGuidance, mockParking, mockWalk, mockZones } from './mocks';
 
@@ -113,31 +113,3 @@ export async function getWalkRoute(from: LatLng, to: LatLng): Promise<WalkRoute>
   return request(`/api/walk?${qs({ fromLat: from.lat, fromLng: from.lng, toLat: to.lat, toLng: to.lng })}`);
 }
 
-/** Who is using the app: the anonymous demo user, or a Google account. */
-export async function getAccount(): Promise<Account> {
-  if (USE_MOCKS) return { isDemo: true, name: null, email: null };
-  const { data } = await getSupabase().auth.getUser();
-  const user = data.user;
-  if (!user || user.is_anonymous) return { isDemo: true, name: null, email: null };
-  return { isDemo: false, name: (user.user_metadata?.full_name as string | undefined) ?? null, email: user.email ?? null };
-}
-
-/** Upgrades the demo user to a Google account, keeping their parking history. Redirects away to Google. */
-export async function signInWithGoogle(): Promise<void> {
-  if (USE_MOCKS) throw new Error('Google sign-in is off in mock mode');
-  const supabase = getSupabase();
-  const redirectTo = `${window.location.origin}/auth/callback`;
-  const { data } = await supabase.auth.getUser();
-  // Linking keeps the anonymous user's id (and history); a Google account already used elsewhere can't be linked, so sign into it instead.
-  const linked = data.user?.is_anonymous ? await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } }) : null;
-  if (linked && !linked.error) return;
-  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-  if (error) throw new Error(error.message);
-}
-
-/** Signs out of Google and goes back to a fresh demo user. */
-export async function signOut(): Promise<void> {
-  if (USE_MOCKS) return;
-  await getSupabase().auth.signOut();
-  await ensureSession();
-}

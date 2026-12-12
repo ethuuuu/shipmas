@@ -62,9 +62,3 @@ export type WalkRoute = {
   meters: number;
   minutes: number;
 };
-
-export type Account = {
-  isDemo: boolean;           // true = anonymous demo user, false = signed in with Google
-  name: string | null;
-  email: string | null;
-};
