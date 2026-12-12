@@ -17,10 +17,19 @@ type ZoneFeature = { type: "Feature"; properties: { id: string; level: Zone["lev
 const collection = <T,>(features: T[]) => ({ type: "FeatureCollection" as const, features });
 const lineFeature = (route: WalkRoute): LineFeature => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.coordinates } });
 
+const CAR_SVG = `<svg viewBox="0 0 28 48" width="26" height="44" aria-hidden="true">
+  <rect x="3" y="2" width="22" height="44" rx="8" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+  <path d="M7 14 Q14 9 21 14 L20 20 H8 Z" fill="#0f1b2d"/>
+  <path d="M8 34 H20 L21 39 Q14 42 7 39 Z" fill="#0f1b2d" opacity=".8"/>
+  <rect x="8" y="22" width="12" height="10" rx="2" fill="#3b82f6"/>
+  <rect x="5" y="3.5" width="5" height="3" rx="1.5" fill="#fef9c3"/><rect x="18" y="3.5" width="5" height="3" rx="1.5" fill="#fef9c3"/>
+</svg>`;
+
 export default function MapView({ center }: { center: LatLng }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
   const userMarker = useRef<Marker | null>(null);
+  const car = useRef({ frame: 0, heading: 0, lastMove: 0 });
   const [currentPosition, setCurrentPosition] = useState(center);
   const [mapReady, setMapReady] = useState(false);
   const [spotCount, setSpotCount] = useState(0);
@@ -57,6 +66,7 @@ export default function MapView({ center }: { center: LatLng }) {
 
   useEffect(() => {
     let active = true;
+    const carState = car.current;
     let spotInterval: ReturnType<typeof setInterval> | undefined;
     let zoneInterval: ReturnType<typeof setInterval> | undefined;
     let moveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,8 +103,9 @@ export default function MapView({ center }: { center: LatLng }) {
       currentMap = new ml.Map({ container: container.current, style: "https://tiles.openfreemap.org/styles/liberty", center: [center.lng, center.lat], zoom: 15 });
       map.current = currentMap;
       currentMap.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-      userMarker.current = new ml.Marker({ color: "#60a5fa", scale: 0.85 }).setLngLat([center.lng, center.lat]).setPopup(new ml.Popup({ offset: 24 }).setText("You are here")).addTo(currentMap);
-      userMarker.current.getElement().classList.add(styles.userMarker);
+      const carElement = document.createElement("div");
+      carElement.className = styles.carMarker; carElement.setAttribute("aria-label", "Your car"); carElement.innerHTML = CAR_SVG;
+      userMarker.current = new ml.Marker({ element: carElement }).setLngLat([center.lng, center.lat]).addTo(currentMap);
       currentMap.on("load", () => {
         if (!active || !currentMap) return;
         currentMap.addSource("parking-zones", { type: "geojson", data: collection<ZoneFeature>([]) });
@@ -120,7 +131,7 @@ export default function MapView({ center }: { center: LatLng }) {
     }).catch((error: unknown) => { if (active) setSpotError(error instanceof Error ? error.message : "Could not load the map."); });
     return () => {
       active = false; if (spotInterval) clearInterval(spotInterval); if (zoneInterval) clearInterval(zoneInterval); clearTimeout(moveTimer);
-      userMarker.current?.remove(); currentMap?.remove(); map.current = null; userMarker.current = null;
+      cancelAnimationFrame(carState.frame); userMarker.current?.remove(); currentMap?.remove(); map.current = null; userMarker.current = null;
     };
   }, [center]);
 
@@ -165,13 +176,15 @@ export default function MapView({ center }: { center: LatLng }) {
     const source = map.current.getSource("recommendations") as GeoJSONSource;
     source.setData(collection<PointFeature>(recommendations.filter((rec) => !closestZone(rec)).map((rec, i) => ({ type: "Feature", properties: { id: String(i) }, geometry: { type: "Point", coordinates: [rec.lng, rec.lat] } }))));
     map.current.setFilter("highlight-zones", ["in", ["get", "id"], ["literal", recommendations.flatMap((rec) => { const zone = closestZone(rec); return zone ? [zone.id] : []; })]]);
-    if (guidance && selectedPlace) {
-      const points = [selectedPlace, ...recommendations];
-      const lngs = points.map((p) => p.lng); const lats = points.map((p) => p.lat);
-      map.current.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 120, bottom: 300, left: 35, right: 35 }, maxZoom: 15, duration: 700 });
-    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guidance, selectedPlace, mapReady, zones]);
+  // Zones refresh on every map move; fitting here too would yank the camera back each time.
+  useEffect(() => {
+    if (!mapReady || !map.current || !guidance || !selectedPlace) return;
+    const points = [selectedPlace, ...guidance.recommendations];
+    const lngs = points.map((p) => p.lng); const lats = points.map((p) => p.lat);
+    map.current.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 120, bottom: 300, left: 35, right: 35 }, maxZoom: 15, duration: 700 });
+  }, [guidance, selectedPlace, mapReady]);
 
   const drawWalkRoute = (route: WalkRoute) => {
     setWalkRoute(route);
@@ -186,13 +199,40 @@ export default function MapView({ center }: { center: LatLng }) {
     (map.current.getSource("parked-car") as GeoJSONSource).setData(collection<PointFeature>(parkedPosition ? [{ type: "Feature", properties: { id: "parked-car" }, geometry: { type: "Point", coordinates: [parkedPosition.lng, parkedPosition.lat] } }] : []));
   }, [mapReady, walkRoute, driveRoute, parkedPosition]);
 
+  // Glide the car to each new GPS fix over the time since the last one, turning it to face the way it moved.
+  const moveCar = (to: LatLng) => {
+    const marker = userMarker.current; if (!marker) return;
+    const state = car.current; const now = performance.now();
+    const duration = Math.min(Math.max(now - state.lastMove, 50), 1200); state.lastMove = now;
+    const from = marker.getLngLat();
+    const east = (to.lng - from.lng) * Math.cos((to.lat * Math.PI) / 180), north = to.lat - from.lat;
+    if (Math.hypot(east, north) > 0.000005) { // ignore GPS jitter under ~0.5 m
+      const bearing = (Math.atan2(east, north) * 180) / Math.PI;
+      state.heading += ((((bearing - state.heading) % 360) + 540) % 360) - 180; // shortest turn, no 350°→10° spin
+      (marker.getElement().firstElementChild as HTMLElement | null)?.style.setProperty("transform", `rotate(${state.heading - (map.current?.getBearing() ?? 0)}deg)`);
+    }
+    cancelAnimationFrame(state.frame);
+    const start = now;
+    const step = (time: number) => {
+      const t = Math.min(1, (time - start) / duration);
+      marker.setLngLat([from.lng + (to.lng - from.lng) * t, from.lat + (to.lat - from.lat) * t]);
+      if (t < 1) state.frame = requestAnimationFrame(step);
+    };
+    state.frame = requestAnimationFrame(step);
+  };
+  // Re-centre only when the car nears the screen edge, and never mid-animation, so the camera doesn't stutter.
+  const followCar = (at: LatLng) => {
+    const m = map.current; if (!m || m.isMoving()) return;
+    const p = m.project([at.lng, at.lat]); const { clientWidth: w, clientHeight: h } = m.getContainer();
+    if (p.x < w * 0.2 || p.x > w * 0.8 || p.y < h * 0.2 || p.y > h * 0.6) m.easeTo({ center: [at.lng, at.lat], zoom: Math.max(m.getZoom(), 15), duration: 600 });
+  };
   useEffect(() => {
     if (flow !== "navigation" || !tripId || !tripTarget) return;
     let active = true; const detector = createDetector({ destination: tripTarget }); let watchId: number | undefined; let wakeLock: WakeLockSentinel | undefined; let stopReplay = () => {};
     void navigator.wakeLock?.request("screen").then((lock) => { if (active) wakeLock = lock; else void lock.release(); }).catch(() => {});
     const pushSample = (sample: PositionSample) => {
       if (!active) return;
-      setCurrentPosition({ lat: sample.lat, lng: sample.lng }); userMarker.current?.setLngLat([sample.lng, sample.lat]); if (!isDemo) map.current?.easeTo({ center: [sample.lng, sample.lat], duration: 400 });
+      setCurrentPosition({ lat: sample.lat, lng: sample.lng }); moveCar(sample); followCar(sample);
       const event = detector.push(sample);
       if (event?.type === "parked") void park(event.at, event.confidence, tripId).then(async (saved) => {
         if (!active) return; const parked = { lat: saved.lat, lng: saved.lng }; setParkedPosition(parked); setFlow("parked");
@@ -215,7 +255,10 @@ export default function MapView({ center }: { center: LatLng }) {
       if (!response.ok) throw new Error("Could not load the driving route.");
       const data = await response.json() as { routes?: { geometry?: { coordinates?: [number, number][] } }[] };
       const coordinates = data.routes?.[0]?.geometry?.coordinates; if (!coordinates?.length) throw new Error("No driving route was found.");
-      if (!controller.signal.aborted) setDriveRoute({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } });
+      if (controller.signal.aborted) return;
+      setDriveRoute({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } });
+      const lngs = coordinates.map(([lng]) => lng); const lats = coordinates.map(([, lat]) => lat);
+      map.current?.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 120, bottom: 220, left: 40, right: 40 }, maxZoom: 16, duration: 800 });
     }).catch((error: unknown) => { if (!controller.signal.aborted) setFlowError(error instanceof Error ? error.message : "Could not load the driving route."); }).finally(() => { if (!controller.signal.aborted) setRouteLoading(false); });
     return () => controller.abort();
   // The driving route is requested once when navigation starts, using the current location at that point.
