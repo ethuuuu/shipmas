@@ -199,7 +199,7 @@
 .zoneLegend {
   position: absolute;
   z-index: 2;
-  top: 76px;
+  top: 140px; /* below the search bar */
   right: 16px;
   display: flex;
   gap: 10px;
@@ -217,46 +217,6 @@
 .freeDot { background: #22c55e; }
 .fillingDot { background: #eab308; }
 .packedDot { background: #ef4444; }
-
-.authBanner,
-.accountChip {
-  position: absolute;
-  z-index: 4;
-  top: 140px; /* below the search bar so it never blocks it */
-  left: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(660px, calc(100vw - 32px));
-  padding: 10px 12px;
-  border: 1px solid #33443a;
-  border-radius: 13px;
-  color: #dbe8df;
-  background: rgb(17 25 28 / 97%);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 35%);
-  font-size: 12px;
-}
-
-.authBanner > span { flex: 1; }
-.authBanner button,
-.accountChip button {
-  flex: 0 0 auto;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 9px;
-  color: #06140b;
-  background: #50cf87;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 750;
-}
-.authBanner button:disabled,
-.accountChip button:disabled { cursor: wait; opacity: .7; }
-.authBanner .dismissButton { min-height: 28px; padding: 0 7px; color: #c7d4cc; background: transparent; font-size: 19px; }
-.accountChip { left: auto; right: 16px; padding: 7px 9px 7px 12px; }
-.authError { position: absolute; z-index: 5; top: 212px; left: 16px; max-width: min(440px, calc(100vw - 32px)); margin: 0; padding: 9px 12px; border-radius: 10px; color: #ff9c94; background: #1b1717; font-size: 12px; }
 
 .searchButton {
   position: absolute;

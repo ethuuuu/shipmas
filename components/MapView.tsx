@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { confirmParking, getFreeSpots, getGuidance, getMyParking, getWalkRoute, getZones, park, signInWithGoogle, signOut, startTrip } from "@/lib/api";
+import { confirmParking, getFreeSpots, getGuidance, getMyParking, getWalkRoute, getZones, park, startTrip } from "@/lib/api";
 import { createDetector } from "@/lib/detection/detector";
 import { replayTrack } from "@/lib/detection/replay";
-import type { Account, Guidance, LatLng, MustConfirm, PositionSample, Recommendation, WalkRoute, Zone } from "@/lib/types";
+import type { Guidance, LatLng, MustConfirm, PositionSample, Recommendation, WalkRoute, Zone } from "@/lib/types";
 import styles from "./MapView.module.css";
 
 type Place = { id: string; label: string; lat: number; lng: number };
@@ -17,7 +17,7 @@ type ZoneFeature = { type: "Feature"; properties: { id: string; level: Zone["lev
 const collection = <T,>(features: T[]) => ({ type: "FeatureCollection" as const, features });
 const lineFeature = (route: WalkRoute): LineFeature => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.coordinates } });
 
-export default function MapView({ center, account, refreshAccount }: { center: LatLng; account: Account; refreshAccount: () => Promise<void> }) {
+export default function MapView({ center }: { center: LatLng }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
   const userMarker = useRef<Marker | null>(null);
@@ -48,9 +48,6 @@ export default function MapView({ center, account, refreshAccount }: { center: L
   const [parkedPosition, setParkedPosition] = useState<LatLng | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [selectedRecommendation, setSelectedRecommendation] = useState<number | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState("");
 
   useEffect(() => {
     // URL state is only available in the browser; keep the server render deterministic.
@@ -253,15 +250,10 @@ export default function MapView({ center, account, refreshAccount }: { center: L
     try { await confirmParking(confirmation.parking.id, answer); setConfirmation(null); setFlow("navigation"); }
     catch (error) { setFlowError(error instanceof Error ? error.message : "Could not save your answer."); } finally { setBusyRecommendation(null); }
   };
-  const googleSignIn = async () => { setAuthBusy(true); setAuthError(""); try { await signInWithGoogle(); } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not start Google sign-in."); } finally { setAuthBusy(false); } };
-  const googleSignOut = async () => { setAuthBusy(true); setAuthError(""); try { await signOut(); await refreshAccount(); } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not sign out."); } finally { setAuthBusy(false); } };
 
   return <main className={styles.screen}>
     <div ref={container} className={styles.map} aria-label="Map showing your location and nearby free parking" />
     <header className={styles.header}><div className={styles.brand}><span className={styles.brandMark}>R</span><span>RIGHT THERE</span></div><p className={styles.spotCount}>{spotError ? "Spots unavailable" : `${spotCount} nearby spots`}</p>{isDemo && <span className={styles.demoBadge}>DEMO</span>}</header>
-    {!bannerDismissed && account.isDemo && <aside className={styles.authBanner}><span>You&apos;re using the demo. Sign in with Google to use Right There for real.</span><button onClick={() => void googleSignIn()} disabled={authBusy}>{authBusy ? "Opening Google…" : "Sign in with Google"}</button><button className={styles.dismissButton} aria-label="Dismiss demo notice" onClick={() => setBannerDismissed(true)}>×</button></aside>}
-    {!account.isDemo && <div className={styles.accountChip}><span>{account.name || account.email}</span><button onClick={() => void googleSignOut()} disabled={authBusy}>{authBusy ? "Signing out…" : "Sign out"}</button></div>}
-    {authError && <p className={styles.authError} role="alert">{authError}</p>}
     <div className={styles.zoneLegend} aria-label="Parking zone occupancy"><span><i className={styles.freeDot} />Free</span><span><i className={styles.fillingDot} />Filling fast</span><span><i className={styles.packedDot} />Packed</span></div>
     {flow === "home" && <>
       <button className={styles.searchButton} onClick={() => setSearchOpen(true)}>Where are you going?</button>

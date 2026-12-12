@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ensureSession, getAccount } from "@/lib/api";
-import type { Account, LatLng } from "@/lib/types";
+import { ensureSession } from "@/lib/api";
+import type { LatLng } from "@/lib/types";
 import MapView from "@/components/MapView";
 import styles from "./page.module.css";
 
@@ -12,7 +12,6 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>("checking");
   const [position, setPosition] = useState<LatLng | null>(null);
   const [sessionError, setSessionError] = useState("");
-  const [account, setAccount] = useState<Account | null>(null);
   const sessionPromise = useRef<Promise<void> | null>(null);
 
   const requestLocation = useCallback((isActive: () => boolean = () => true) => {
@@ -40,9 +39,6 @@ export default function Home() {
     sessionPromise.current ??= ensureSession();
     void sessionPromise.current.then(async () => {
       if (!active) return;
-      const currentAccount = await getAccount();
-      if (!active) return;
-      setAccount(currentAccount);
       if (!navigator.permissions?.query) {
         setScreen("prompt");
         return;
@@ -67,9 +63,8 @@ export default function Home() {
     };
   }, [requestLocation]);
 
-  const refreshAccount = useCallback(async () => setAccount(await getAccount()), []);
 
-  if (screen === "ready" && position && account) return <MapView center={position} account={account} refreshAccount={refreshAccount} />;
+  if (screen === "ready" && position) return <MapView center={position} />;
 
   return (
     <main className={styles.page}>
