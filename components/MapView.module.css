@@ -1,0 +1,688 @@
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 480px;
+  overflow: hidden;
+  background: #0b1115;
+  color: #ecf4ef;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.map :global(canvas) {
+  animation: mapIn 500ms ease-out both;
+}
+
+.header {
+  position: absolute;
+  z-index: 2;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  right: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  animation: dropIn 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.brand,
+.spotCount {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border: 1px solid rgb(208 235 218 / 11%);
+  border-radius: 15px;
+  background: rgb(17 25 28 / 94%);
+  box-shadow: 0 5px 24px rgb(0 0 0 / 30%);
+}
+
+.brand {
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  color: #d2ded6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  animation: fadeIn 350ms 80ms both;
+}
+
+.brandMark {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #07120b;
+  background: #50cf87;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.spotCount {
+  padding: 0 13px;
+  color: #c7d4cc;
+  font-size: 12px;
+  font-weight: 650;
+  animation: fadeIn 350ms 140ms both;
+}
+
+.carButton {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  min-height: 54px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 16px;
+  color: #07120b;
+  background: #50cf87;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 36%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  animation: riseIn 420ms 100ms both;
+}
+
+.carButton:hover:not(:disabled) {
+  background: #6ce39f;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 42%);
+}
+
+.carButton:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.carButton:focus-visible {
+  outline: 3px solid #e6aa48;
+  outline-offset: 3px;
+}
+
+.message,
+.error {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: max(88px, calc(env(safe-area-inset-bottom) + 64px));
+  max-width: min(340px, calc(100vw - 36px));
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid rgb(208 235 218 / 11%);
+  border-radius: 13px;
+  background: rgb(17 25 28 / 96%);
+  box-shadow: 0 5px 24px rgb(0 0 0 / 30%);
+  color: #d2ded6;
+  font-size: 13px;
+  line-height: 1.4;
+  animation: riseIn 220ms ease-out both;
+}
+
+.error {
+  bottom: auto;
+  top: 72px;
+  color: #ff9c94;
+}
+
+.userMarker :global(svg),
+.spotMarker :global(svg) {
+  transform-origin: center bottom;
+  animation: markerIn 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.screen :global(.maplibregl-ctrl-group) {
+  overflow: hidden;
+  border: 1px solid rgb(208 235 218 / 12%);
+  border-radius: 12px;
+  background: #11191c;
+  box-shadow: 0 5px 24px rgb(0 0 0 / 32%);
+}
+
+.screen :global(.maplibregl-ctrl-group button) {
+  background-color: #11191c;
+  transition: background-color 140ms ease;
+}
+
+.screen :global(.maplibregl-ctrl-group button:hover) {
+  background-color: #26342e;
+}
+
+.screen :global(.maplibregl-ctrl-group button + button) {
+  border-top-color: #2b3932;
+}
+
+.screen :global(.maplibregl-ctrl-icon) {
+  filter: invert(1);
+}
+
+.screen :global(.maplibregl-ctrl-attrib) {
+  border-radius: 8px 0 0;
+  color: #bdcbc2;
+  background: rgb(17 25 28 / 82%);
+}
+
+.screen :global(.maplibregl-ctrl-attrib a) {
+  color: #8edcaf;
+}
+
+.screen :global(.maplibregl-popup-content) {
+  border: 1px solid #33423a;
+  border-radius: 12px;
+  color: #eaf2ed;
+  background: #11191c;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 38%);
+}
+
+.screen :global(.maplibregl-popup-tip) {
+  border-top-color: #11191c;
+  border-bottom-color: #11191c;
+}
+
+.screen :global(.maplibregl-popup-close-button) {
+  color: #c7d4cc;
+}
+
+.screen :global(.maplibregl-popup-close-button:hover) {
+  color: #fff;
+  background: #26342e;
+}
+
+.recommendationMarker :global(svg) {
+  transform-origin: center bottom;
+  animation: markerIn 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.carMarker {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+
+.carIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #101719;
+  border-radius: 50%;
+  background: #50cf87;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
+  font-size: 22px;
+  animation: riseIn 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.searchButton {
+  position: absolute;
+  z-index: 2;
+  top: 76px;
+  left: 16px;
+  width: min(420px, calc(100vw - 32px));
+  min-height: 52px;
+  padding: 0 17px;
+  border: 1px solid rgb(208 235 218 / 11%);
+  border-radius: 15px;
+  color: #a8b7ae;
+  background: rgb(17 25 28 / 95%);
+  box-shadow: 0 5px 24px rgb(0 0 0 / 32%);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  transition: transform 160ms ease, background-color 160ms ease;
+  animation: riseIn 420ms 120ms both;
+}
+
+.searchButton:hover {
+  transform: translateY(-2px);
+  background: #1b2928;
+}
+
+.searchPanel {
+  position: absolute;
+  z-index: 5;
+  top: 76px;
+  left: 16px;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(65svh, 560px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #2b3932;
+  border-radius: 17px;
+  background: #11191c;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 48%);
+  animation: riseIn 200ms ease-out both;
+}
+
+.searchRow {
+  display: flex;
+  gap: 8px;
+}
+
+.searchRow input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 13px;
+  border: 1px solid #35443b;
+  border-radius: 12px;
+  outline: none;
+  color: #edf5ef;
+  background: #0b1115;
+  font: inherit;
+}
+
+.searchRow input:focus {
+  border-color: #50cf87;
+  box-shadow: 0 0 0 3px rgb(80 207 135 / 18%);
+}
+
+.searchRow > button,
+.textButton {
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  color: #9ce7b8;
+  background: #1a2b22;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.searchRow > button:hover,
+.textButton:hover {
+  transform: translateY(-1px);
+  background: #263b2e;
+}
+
+.placeResult {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 13px 12px;
+  border: 0;
+  border-radius: 11px;
+  color: #e1eae4;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  transition: background-color 140ms ease, transform 140ms ease;
+  animation: riseIn 220ms ease-out both;
+}
+
+.placeResult:hover {
+  transform: translateX(2px);
+  background: #1d2a25;
+}
+
+.searchHint,
+.panelError {
+  margin: 12px 3px 4px;
+  color: #9caaa1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.panelError {
+  color: #ff9c94;
+}
+
+.sheet {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 16px;
+  max-height: min(54svh, 560px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #2b3932;
+  border-radius: 21px;
+  background: rgb(15 22 22 / 97%);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+  animation: riseIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sheetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modeBadge,
+.demoBadge,
+.navLabel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: #8de6b1;
+  background: #183126;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.demoBadge {
+  position: absolute;
+  top: 58px;
+  right: 17px;
+  color: #ffd285;
+  background: #332817;
+  animation: fadeIn 300ms both;
+}
+
+.destinationLabel {
+  margin: 0 0 5px;
+  overflow: hidden;
+  color: #9caaa1;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eyebrow {
+  display: block;
+  margin: 0;
+  color: #71d398;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.copy {
+  max-width: 330px;
+  color: #a4b2a9;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.sheet h2 {
+  margin: 0 0 14px;
+  color: #edf5ef;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.recommendations {
+  display: grid;
+  gap: 8px;
+}
+
+.recommendation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #29372f;
+  border-radius: 14px;
+  background: #151e1b;
+  animation: riseIn 260ms ease-out both;
+}
+
+.recommendation strong {
+  color: #edf5ef;
+  font-size: 14px;
+}
+
+.recommendation p {
+  margin: 4px 0 0;
+  color: #9caaa1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.navigateButton,
+.answerNo {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  color: #07120b;
+  background: #50cf87;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.navigateButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #6ce39f;
+}
+
+.navigateButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.blockingOverlay {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(4 8 7 / 88%);
+  backdrop-filter: blur(9px);
+  animation: fadeIn 180ms ease-out both;
+}
+
+.confirmCard {
+  width: min(100%, 440px);
+  padding: 28px;
+  border: 1px solid #34443a;
+  border-radius: 24px;
+  background: #111916;
+  box-shadow: 0 22px 70px rgb(0 0 0 / 50%);
+  animation: riseIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.confirmCard h1 {
+  margin: 15px 0 0;
+  color: #eff7f1;
+  font-size: clamp(30px, 8vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.confirmCard .copy {
+  margin: 14px 0 24px;
+  color: #a4b2a9;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.answerButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.answerButtons button {
+  min-height: 54px;
+  font-size: 15px;
+}
+
+.answerNo {
+  border: 1px solid #3b4941;
+  color: #e0e9e3;
+  background: #202b25;
+}
+
+.answerNo:hover {
+  transform: translateY(-2px);
+  background: #2b3931;
+}
+
+.navCard,
+.parkedCard {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 16px;
+  display: grid;
+  gap: 8px;
+  padding: 17px;
+  border: 1px solid #2b3932;
+  border-radius: 19px;
+  background: rgb(15 22 22 / 97%);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+  animation: riseIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.navCard strong,
+.parkedCard strong {
+  color: #edf5ef;
+  font-size: 16px;
+}
+
+.navCard > p,
+.parkedCard p {
+  margin: 0;
+  color: #9caaa1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.navLabel {
+  width: fit-content;
+}
+
+.parkedCard {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+.parkedIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #183126;
+  font-size: 22px;
+  animation: riseIn 320ms ease-out both;
+}
+
+@media (max-width: 520px) {
+  .sheet {
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    max-height: min(58svh, 620px);
+    padding: 15px;
+  }
+
+  .recommendation {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .navigateButton {
+    padding: 0 11px;
+  }
+
+  .navCard,
+  .parkedCard {
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+  }
+}
+
+@keyframes mapIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes markerIn {
+  from { opacity: 0; transform: scale(0.58); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .map :global(canvas),
+  .header,
+  .brand,
+  .spotCount,
+  .carButton,
+  .message,
+  .error,
+  .searchButton,
+  .searchPanel,
+  .searchRow > button,
+  .textButton,
+  .placeResult,
+  .sheet,
+  .recommendation,
+  .navigateButton,
+  .answerNo,
+  .blockingOverlay,
+  .confirmCard,
+  .navCard,
+  .parkedCard,
+  .carIcon,
+  .userMarker :global(svg),
+  .recommendationMarker :global(svg),
+  .spotMarker :global(svg) {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .header {
+    left: 10px;
+    right: 58px;
+    gap: 6px;
+  }
+
+  .brand {
+    padding-right: 8px;
+    font-size: 9px;
+  }
+
+  .spotCount {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+}
