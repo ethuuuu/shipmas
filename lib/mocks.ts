@@ -1,7 +1,7 @@
 import type { ActiveParking, FreeSpot, Guidance, LatLng } from './types';
 
-// shortcut: placeholder city until the demo area is chosen (PLAN.md section 7), then move it there.
-export const DEMO_CENTER: LatLng = { lat: 37.788, lng: -122.4075 };
+// Demo destination: Indiranagar, Bengaluru (end of lib/detection/demo-track.json).
+export const DEMO_CENTER: LatLng = { lat: 12.9702, lng: 77.6403 };
 
 const at = (dLat: number, dLng: number): LatLng => ({
   lat: DEMO_CENTER.lat + dLat,
