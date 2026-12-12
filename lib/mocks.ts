@@ -1,4 +1,4 @@
-import type { ActiveParking, FreeSpot, Guidance, LatLng } from './types';
+import type { ActiveParking, FreeSpot, Guidance, LatLng, WalkRoute, Zone } from './types';
 
 // Demo destination: Indiranagar, Bengaluru (end of lib/detection/demo-track.json).
 export const DEMO_CENTER: LatLng = { lat: 12.9702, lng: 77.6403 };
@@ -56,3 +56,25 @@ export const mockGuidance: Record<Guidance['mode'], Guidance> = {
     ],
   },
 };
+
+// A zone is a thin box along a street: from (dLat, dLng) running east for `len` degrees.
+const box = (id: string, dLat: number, dLng: number, len: number, level: Zone['level'], occupancy: number): Zone => {
+  const c = at(dLat, dLng), w = 0.00008;
+  return {
+    id, level, occupancy, center: { lat: c.lat, lng: c.lng + len / 2 },
+    outline: [[[c.lng, c.lat - w], [c.lng + len, c.lat - w], [c.lng + len, c.lat + w], [c.lng, c.lat + w], [c.lng, c.lat - w]]],
+  };
+};
+
+export const mockZones = (): Zone[] => [
+  box('mock-zone-1', 0.0012, -0.003, 0.0016, 'free', 0.2),
+  box('mock-zone-2', -0.0015, 0.0004, 0.0014, 'filling', 0.65),
+  box('mock-zone-3', 0.0002, 0.0012, 0.0012, 'packed', 0.95),
+  box('mock-zone-4', 0.0045, 0.0015, 0.0018, 'free', 0.1),
+];
+
+export const mockWalk = (from: LatLng, to: LatLng): WalkRoute => ({
+  coordinates: [[from.lng, from.lat], [to.lng, from.lat], [to.lng, to.lat]],
+  meters: 450,
+  minutes: 6,
+});

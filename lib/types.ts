@@ -46,3 +46,25 @@ export type PositionSample = {
 export type DetectorEvent =
   | { type: 'driving_started' }
   | { type: 'parked'; at: LatLng; confidence: 'high' | 'low' };
+
+export type ZoneLevel = 'free' | 'filling' | 'packed';   // green / yellow / red
+
+export type Zone = {
+  id: string;
+  level: ZoneLevel;
+  occupancy: number;         // 0..1, how full it is now (or typically at this hour)
+  center: LatLng;
+  outline: [number, number][][]; // GeoJSON Polygon coordinates, [lng, lat] pairs, following the street
+};
+
+export type WalkRoute = {
+  coordinates: [number, number][]; // GeoJSON LineString, [lng, lat] pairs
+  meters: number;
+  minutes: number;
+};
+
+export type Account = {
+  isDemo: boolean;           // true = anonymous demo user, false = signed in with Google
+  name: string | null;
+  email: string | null;
+};

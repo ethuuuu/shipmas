@@ -1,7 +1,7 @@
 // The only way the frontend talks to the backend. See docs/PLAN.md section 4.
-import type { ActiveParking, FreeSpot, Guidance, LatLng, MustConfirm } from './types';
+import type { Account, ActiveParking, FreeSpot, Guidance, LatLng, MustConfirm, WalkRoute, Zone } from './types';
 import { getSupabase } from './supabase/client';
-import { mockFreeSpots, mockGuidance, mockParking } from './mocks';
+import { mockFreeSpots, mockGuidance, mockParking, mockWalk, mockZones } from './mocks';
 
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === '1';
 
@@ -99,4 +99,45 @@ export async function getGuidance(destination: LatLng, arriveAt?: Date): Promise
   return request(
     `/api/guidance?${qs({ lat: destination.lat, lng: destination.lng, arriveAt: arriveAt?.toISOString() })}`,
   );
+}
+
+/** Colored parking zones (green free, yellow filling fast, red packed) near a point. */
+export async function getZones(center: LatLng, radiusM: number): Promise<Zone[]> {
+  if (USE_MOCKS) return wait(mockZones());
+  return request(`/api/zones?${qs({ lat: center.lat, lng: center.lng, radius: radiusM })}`);
+}
+
+/** Walking route from where the car is (or will be) parked to the destination. */
+export async function getWalkRoute(from: LatLng, to: LatLng): Promise<WalkRoute> {
+  if (USE_MOCKS) return wait(mockWalk(from, to));
+  return request(`/api/walk?${qs({ fromLat: from.lat, fromLng: from.lng, toLat: to.lat, toLng: to.lng })}`);
+}
+
+/** Who is using the app: the anonymous demo user, or a Google account. */
+export async function getAccount(): Promise<Account> {
+  if (USE_MOCKS) return { isDemo: true, name: null, email: null };
+  const { data } = await getSupabase().auth.getUser();
+  const user = data.user;
+  if (!user || user.is_anonymous) return { isDemo: true, name: null, email: null };
+  return { isDemo: false, name: (user.user_metadata?.full_name as string | undefined) ?? null, email: user.email ?? null };
+}
+
+/** Upgrades the demo user to a Google account, keeping their parking history. Redirects away to Google. */
+export async function signInWithGoogle(): Promise<void> {
+  if (USE_MOCKS) throw new Error('Google sign-in is off in mock mode');
+  const supabase = getSupabase();
+  const redirectTo = `${window.location.origin}/auth/callback`;
+  const { data } = await supabase.auth.getUser();
+  // Linking keeps the anonymous user's id (and history); a Google account already used elsewhere can't be linked, so sign into it instead.
+  const linked = data.user?.is_anonymous ? await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } }) : null;
+  if (linked && !linked.error) return;
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  if (error) throw new Error(error.message);
+}
+
+/** Signs out of Google and goes back to a fresh demo user. */
+export async function signOut(): Promise<void> {
+  if (USE_MOCKS) return;
+  await getSupabase().auth.signOut();
+  await ensureSession();
 }
