@@ -1,0 +1,12 @@
+CLAUDE.local.md
+.env*
+!.env.example
+node_modules/
+
+# Agent rules: kept local, never pushed
+AGENTS.md
+CLAUDE.md
+team/
+ethan.md
+esther.md
+.DS_Store
