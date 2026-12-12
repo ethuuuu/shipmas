@@ -133,7 +133,7 @@ export default function MapView({ center }: { center: LatLng }) {
       setFlowError("");
       try {
         const params = new URLSearchParams({ q: query.trim(), lat: String(currentPosition.lat), lon: String(currentPosition.lng), limit: "5" });
-        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: controller.signal });
+        const response = await fetch(`/api/places?${params}`, { signal: controller.signal });
         if (!response.ok) throw new Error("Place search is unavailable. Try again.");
         const data = await response.json() as { features?: { properties?: Record<string, string | number | undefined>; geometry?: { coordinates?: [number, number] } }[] };
         if (controller.signal.aborted) return;
