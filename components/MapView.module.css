@@ -133,8 +133,7 @@
   color: #ff9c94;
 }
 
-.userMarker :global(svg),
-.spotMarker :global(svg) {
+.userMarker :global(svg) {
   transform-origin: center bottom;
   animation: markerIn 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -196,30 +195,68 @@
   background: #26342e;
 }
 
-.recommendationMarker :global(svg) {
-  transform-origin: center bottom;
-  animation: markerIn 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+.zoneLegend {
+  position: absolute;
+  z-index: 2;
+  top: 76px;
+  right: 16px;
+  display: flex;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgb(208 235 218 / 11%);
+  border-radius: 12px;
+  color: #d2ded6;
+  background: rgb(17 25 28 / 94%);
+  box-shadow: 0 5px 24px rgb(0 0 0 / 30%);
+  font-size: 10px;
 }
 
-.carMarker {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+.zoneLegend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.zoneLegend i { width: 8px; height: 8px; border-radius: 50%; }
+.freeDot { background: #22c55e; }
+.fillingDot { background: #eab308; }
+.packedDot { background: #ef4444; }
+
+.authBanner,
+.accountChip {
+  position: absolute;
+  z-index: 4;
+  top: 140px; /* below the search bar so it never blocks it */
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(660px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid #33443a;
+  border-radius: 13px;
+  color: #dbe8df;
+  background: rgb(17 25 28 / 97%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 35%);
+  font-size: 12px;
 }
 
-.carIcon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 2px solid #101719;
-  border-radius: 50%;
+.authBanner > span { flex: 1; }
+.authBanner button,
+.accountChip button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  color: #06140b;
   background: #50cf87;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
-  font-size: 22px;
-  animation: riseIn 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
 }
+.authBanner button:disabled,
+.accountChip button:disabled { cursor: wait; opacity: .7; }
+.authBanner .dismissButton { min-height: 28px; padding: 0 7px; color: #c7d4cc; background: transparent; font-size: 19px; }
+.accountChip { left: auto; right: 16px; padding: 7px 9px 7px 12px; }
+.authError { position: absolute; z-index: 5; top: 212px; left: 16px; max-width: min(440px, calc(100vw - 32px)); margin: 0; padding: 9px 12px; border-radius: 10px; color: #ff9c94; background: #1b1717; font-size: 12px; }
 
 .searchButton {
   position: absolute;
@@ -438,6 +475,11 @@
   background: #151e1b;
   animation: riseIn 260ms ease-out both;
 }
+
+.selectedRecommendation { border-color: #50cf87; background: #19271f; }
+.recommendationSelect { flex: 1; min-width: 0; padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; text-align: left; font: inherit; }
+.recommendationSelect small { display: block; margin-top: 5px; color: #8de6b1; font-size: 11px; }
+.recommendationSelect:focus-visible { outline: 2px solid #e6aa48; outline-offset: 4px; border-radius: 4px; }
 
 .recommendation strong {
   color: #edf5ef;
