@@ -1,0 +1,102 @@
+// The only way the frontend talks to the backend. See docs/PLAN.md section 4.
+import type { ActiveParking, FreeSpot, Guidance, LatLng, MustConfirm } from './types';
+import { getSupabase } from './supabase/client';
+import { mockFreeSpots, mockGuidance, mockParking } from './mocks';
+
+const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === '1';
+
+// ---------- mock state: lets the UI exercise the blocking confirm card once ----------
+let mockActive: ActiveParking | null = mockParking;
+const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), 300));
+
+// ---------- real requests ----------
+async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const res = await fetch(path, {
+    method: init?.method ?? 'GET',
+    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+    body: init?.body ? JSON.stringify(init.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
+  return data as T;
+}
+const qs = (params: Record<string, string | number | undefined>) =>
+  new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined) as [string, string][],
+  ).toString();
+
+// ---------- the contract ----------
+
+/** Signs the user in anonymously if needed. Call once on app load. */
+export async function ensureSession(): Promise<void> {
+  if (USE_MOCKS) return;
+  const supabase = getSupabase();
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return;
+  const { error } = await supabase.auth.signInAnonymously();
+  if (error) throw new Error(error.message);
+}
+
+/** Starts navigation. If mustConfirm is set, block the UI until confirmParking is called. */
+export async function startTrip(
+  origin: LatLng,
+  destination: LatLng,
+): Promise<{ tripId: string; mustConfirm: MustConfirm | null }> {
+  if (USE_MOCKS) {
+    const mustConfirm = mockActive && !mockActive.confirmed
+      ? { parking: mockActive, question: 'parked_here' as const }
+      : null;
+    return wait({ tripId: `mock-trip-${Date.now()}`, mustConfirm });
+  }
+  return request('/api/trips', { method: 'POST', body: { origin, destination } });
+}
+
+/** Answers the blocking card. */
+export async function confirmParking(parkingId: string, answer: boolean): Promise<void> {
+  if (USE_MOCKS) {
+    if (mockActive?.id === parkingId) mockActive = answer ? { ...mockActive, confirmed: true } : null;
+    return wait(undefined);
+  }
+  await request('/api/parking/confirm', { method: 'POST', body: { parkingId, answer } });
+}
+
+/** Called when the detector emits `parked`. */
+export async function park(
+  at: LatLng,
+  confidence: 'high' | 'low',
+  tripId?: string,
+): Promise<ActiveParking> {
+  if (USE_MOCKS) {
+    mockActive = {
+      id: `mock-parking-${Date.now()}`,
+      ...at,
+      parkedAt: new Date().toISOString(),
+      confirmed: confidence === 'high',
+    };
+    return wait(mockActive);
+  }
+  return request('/api/parking/park', { method: 'POST', body: { ...at, confidence, tripId } });
+}
+
+/** "Where's my car?" */
+export async function getMyParking(): Promise<ActiveParking | null> {
+  if (USE_MOCKS) return wait(mockActive);
+  return request('/api/parking/me');
+}
+
+/** Recently freed spots near a point. */
+export async function getFreeSpots(center: LatLng, radiusM: number): Promise<FreeSpot[]> {
+  if (USE_MOCKS) return wait(mockFreeSpots());
+  return request(`/api/spots/free?${qs({ lat: center.lat, lng: center.lng, radius: radiusM })}`);
+}
+
+/** Where this driver should park. In mock mode the mode follows arrival hour: before 9 early, 9-16 normal, later busy. */
+export async function getGuidance(destination: LatLng, arriveAt?: Date): Promise<Guidance> {
+  if (USE_MOCKS) {
+    const h = (arriveAt ?? new Date()).getHours();
+    return wait(mockGuidance[h < 9 ? 'early' : h < 17 ? 'normal' : 'busy']);
+  }
+  return request(
+    `/api/guidance?${qs({ lat: destination.lat, lng: destination.lng, arriveAt: arriveAt?.toISOString() })}`,
+  );
+}
