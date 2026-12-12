@@ -64,7 +64,7 @@ export default function MapView({ center }: { center: LatLng }) {
       maplibregl.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
       currentMap = new maplibregl.Map({
         container: container.current,
-        style: "https://tiles.openfreemap.org/styles/dark",
+        style: "https://tiles.openfreemap.org/styles/liberty",
         center: [center.lng, center.lat],
         zoom: 15,
       });
